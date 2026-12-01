@@ -19,8 +19,8 @@ DeepSeek-V4-Flash-0731 served from two different NVIDIA Blackwell workstation ca
 | 1K prompt, 1 stream | 0.24 s | 102.2 tok/s |
 | 8K prompt, 1 stream | 1.08 s | 100.9 tok/s |
 | 1K prompt, 2 streams | 0.25 s | 137.5 tok/s total |
-| 128K prompt, cold | 18.4 s | 97.8 tok/s |
-| 1M prompt (1,010,967 tokens), cold | 229.2 s | 90.1 tok/s |
+| 128K prompt, cold, 1 stream | 18.4 s | 97.8 tok/s |
+| 1M prompt (1,010,967 tokens), cold, 1 stream | 229.2 s | 90.1 tok/s |
 | 2 × 1M, decoding together | — | 121.7 tok/s total |
 
 These numbers were measured on 2026-11-19 on an RTX PRO 6000 and an RTX PRO 5000 Blackwell (PRO 6000 power limit 400 W), with `deploy/serve.sh` as shipped: host L2 cache and indexer split on. The checkpoint was a DeepSeek-V4-Flash-0731 derivative with an identical architecture and config. Greedy outputs of four reference prompts are identical to those of the previous release.
