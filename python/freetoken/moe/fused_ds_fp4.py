@@ -60,10 +60,10 @@ def _grouped_decode(
     total_routes = T * top_k
     dtype = a.dtype
     out = torch.empty((T, top_k, N), dtype=dtype, device=a.device)
-    from freetoken.kernel.triton.dsv4.fp4_gemv_v2 import dsfp4_gemv_v2, gemv_v2_enabled
+    from freetoken.kernel.triton.dsv4.fp4_gemv_regacc import dsfp4_gemv_regacc, gemv_regacc_enabled
 
-    if gemv_v2_enabled():  # FREETOKEN_DSFP4_GEMV=v2: restructured kernel (noise-level, not bitwise)
-        return dsfp4_gemv_v2(a, packed_cache, scale_cache, slots, topk_weights, out,
+    if gemv_regacc_enabled():  # FREETOKEN_DSFP4_GEMV=regacc: restructured kernel (noise-level, not bitwise)
+        return dsfp4_gemv_regacc(a, packed_cache, scale_cache, slots, topk_weights, out,
                              a_row_is_route=a_row_is_route, mul_routed_weight=mul_routed_weight)
     if topk_weights is None:
         topk_weights = out.new_empty((1, 1), dtype=torch.float32)

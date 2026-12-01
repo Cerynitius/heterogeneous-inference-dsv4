@@ -206,12 +206,12 @@ def _dummy_w(dev: torch.device) -> torch.Tensor:
 
 def _gemv_skip(a, packed, scale, slots, topk_weights, out, *, a_row_is_route, mul_routed_weight):
     """``fused_ds_fp4._grouped_decode`` into a caller-owned ``out`` [T, top_k, N], skipping
-    slot -1 routes (their rows of ``out`` are left untouched). FREETOKEN_DSFP4_GEMV=v2 runs
-    the restructured kernel (fp4_gemv_v2.py; noise-level, not bitwise)."""
-    from freetoken.kernel.triton.dsv4.fp4_gemv_v2 import dsfp4_gemv_v2, gemv_v2_enabled
+    slot -1 routes (their rows of ``out`` are left untouched). FREETOKEN_DSFP4_GEMV=regacc runs
+    the restructured kernel (fp4_gemv_regacc.py; noise-level, not bitwise)."""
+    from freetoken.kernel.triton.dsv4.fp4_gemv_regacc import dsfp4_gemv_regacc, gemv_regacc_enabled
 
-    if gemv_v2_enabled():
-        return dsfp4_gemv_v2(a, packed, scale, slots, topk_weights, out,
+    if gemv_regacc_enabled():
+        return dsfp4_gemv_regacc(a, packed, scale, slots, topk_weights, out,
                              a_row_is_route=a_row_is_route, mul_routed_weight=mul_routed_weight)
     from freetoken.kernel.triton.dsv4.fused_moe import _e2m1_lut
     from freetoken.moe.fused_ds_fp4 import _compute_type

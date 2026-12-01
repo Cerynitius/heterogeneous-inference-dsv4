@@ -1,4 +1,4 @@
-"""Decode GEMV v2 for DeepSeek-FP4 routed experts (per-route ``c[t, r, :] = a[row] @ W[slot]^T``).
+"""Register-accumulating decode GEMV for DeepSeek-FP4 routed experts (per-route ``c[t, r, :] = a[row] @ W[slot]^T``).
 
 Same contract and layout as ``_decode_dsfp4_moe_kernel`` (packed e2m1 ``[S, N, K//2]``, e8m0
 per-32 scales ``[S, N, K//32]``, ``slots [T, top_k]`` with -1 = skip), restructured for
@@ -35,7 +35,7 @@ def _e2m1_f32_scaled(nib):
 
 
 @triton.jit
-def _dsfp4_gemv_v2_kernel(
+def _dsfp4_gemv_regacc_kernel(
     a_ptr, packed_ptr, scale_ptr, c_ptr, topk_weights_ptr, topk_ids_ptr, lut_ptr,
     total_routes, N, K,
     stride_am, stride_ak,
@@ -100,7 +100,7 @@ def _dsfp4_gemv_v2_kernel(
 
 
 # (rows, bytes per step, warps, deq) per projection; env FREETOKEN_DSFP4_V2_{GU,DOWN}=r,b,w,d
-# swept on both cards (tests/dsv4_ep/bench_gemv_v2.py): within ~5% of the per-case best for
+# swept on both cards (a block-config sweep benchmark): within ~5% of the per-case best for
 # 1-6 active routes, B = 1/2, gate_up and down, on the RTX PRO 6000 and the RTX PRO 5000
 _DEFAULT_CFG = {"gu": (8, 256, 4, 1), "down": (8, 256, 4, 1)}
 
@@ -114,11 +114,11 @@ def _cfg(a_row_is_route: bool):
     return _DEFAULT_CFG[key]
 
 
-def gemv_v2_enabled() -> bool:
-    return os.environ.get("FREETOKEN_DSFP4_GEMV", "v1") == "v2"
+def gemv_regacc_enabled() -> bool:
+    return os.environ.get("FREETOKEN_DSFP4_GEMV", "triton") == "regacc"
 
 
-def dsfp4_gemv_v2(a, packed, scale, slots, topk_weights, out, *, a_row_is_route: bool,
+def dsfp4_gemv_regacc(a, packed, scale, slots, topk_weights, out, *, a_row_is_route: bool,
                   mul_routed_weight: bool, cfg=None):
     """``out[t, r, :] = a[row] @ dequant(W[slots[t, r]])^T`` (x topk weight for the down
     projection); slot -1 routes are skipped (rows of ``out`` untouched)."""
@@ -135,7 +135,7 @@ def dsfp4_gemv_v2(a, packed, scale, slots, topk_weights, out, *, a_row_is_route:
     assert (K // 2) % BKB == 0, (K, BKB)
     scale_u8 = scale.view(torch.uint8)
     grid = (total_routes, triton.cdiv(N, ROWS))
-    _dsfp4_gemv_v2_kernel[grid](
+    _dsfp4_gemv_regacc_kernel[grid](
         a, packed, scale_u8, out, topk_weights, slots, _e2m1_lut(a.device.index),
         total_routes, N, K,
         a.stride(0), a.stride(1),
@@ -162,4 +162,4 @@ def _dummy_w(dev):
     return t
 
 
-__all__ = ["dsfp4_gemv_v2", "gemv_v2_enabled"]
+__all__ = ["dsfp4_gemv_regacc", "gemv_regacc_enabled"]
